@@ -4,7 +4,7 @@ SERVE_DIR="/data/local/syncthing"
 SERVE_HOME="${SERVE_DIR}/home"
 SERVE_BIN="${SERVE_DIR}/bin/syncthing"
 SERVE_LOG="${SERVE_DIR}/service.log"
-SERVE_ARGS="--log-file=$SERVE_LOG --log-level=INFO --log-max-size=1048576 --no-browser --no-restart --home=$SERVE_HOME"
+SERVE_ARGS="--log-file=$SERVE_LOG --log-level=INFO --log-max-size=1048576 --log-max-old-files=0 --no-browser --no-restart --home=$SERVE_HOME"
 SERVE_PID="${SERVE_DIR}/syncthing.pid"
 
 # check service
@@ -39,8 +39,9 @@ function start_service(){
 	echo "starting service..."
 	for i in $(seq 90); do
 		if ! status_service &>/dev/null; then
-			su shell -c "$SERVE_BIN $SERVE_ARGS &> $SERVE_LOG &"
+			su shell -c "$SERVE_BIN $SERVE_ARGS &>/dev/null &"
 			echo $(pgrep syncthing) > "$SERVE_PID"
+			chown shell:shell "$SERVE_PID"
 		else
 			break
 		fi
@@ -61,10 +62,10 @@ function stop_service(){
 	if kill -0 $PID 2>/dev/null; then
 		echo "stopping service..."
 		kill $PID
-		rm -f "SERVE_PID"
+		rm -f "$SERVE_PID"
 	else
 		echo "process is not found."
-		rm -f "SERVE_PID"
+		rm -f "$SERVE_PID"
 	fi
 }
 
